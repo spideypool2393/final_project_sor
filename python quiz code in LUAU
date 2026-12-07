@@ -1,0 +1,111 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local openQuizEvent = ReplicatedStorage:WaitForChild("OpenPythonQuiz")
+
+local quizGui = script.Parent
+local frame = quizGui:WaitForChild("Frame")
+local questionLabel = frame:WaitForChild("TextLabel")
+
+local buttons = {
+	frame:WaitForChild("Button1"),
+	frame:WaitForChild("Button2"),
+	frame:WaitForChild("Button3"),
+	frame:WaitForChild("Button4")
+}
+
+-- Add as many Python questions as you want in this exact format
+local questions = {
+	{
+		prompt = "What is the output of print(type(3.14)) in Python?",
+		choices = {"<class 'int'>", "<class 'float'>", "<class 'str'>", "<class 'double'>"},
+		correctIndex = 2
+	},
+	{
+		prompt = "Which keyword is used to define a function in Python?",
+		choices = {"func", "function", "def", "define"},
+		correctIndex = 3
+	},
+	{
+		prompt = "What does len([10, 20, 30, 40]) return?",
+		choices = {"3", "4", "40", "Error"},
+		correctIndex = 2
+	},
+	{
+		prompt = "Which symbol starts a single-line comment in Python?",
+		choices = {"//", "/*", "#", "--"},
+		correctIndex = 3
+	},
+	{
+		prompt = "What is the result of 2 + 3 * 4 in Python?",
+		choices = {"10", "14", "20", "Error"},
+		correctIndex = 2
+	},
+	{
+		prompt = "What is the output of print(2 == 2) in Python?",
+		choices = {"2", "True", "false", "Error"},
+		correctIndex = 2
+	},
+	{
+		prompt = "What is the purpose of the 'if' statement in Python?",
+		choices = {"To create a loop", "To define a function", "To handle exceptions", "To make decisions"},
+		correctIndex = 4
+	},
+	{
+		prompt = "What does the 'range()' function return in Python?",
+		choices = {"A list", "A dictionary", "A string", "A range object"},
+		correctIndex = 4
+	}
+}
+
+local currentIndex = 1
+local score = 0
+local canAnswer = true
+
+local function loadQuestion(index)
+	local q = questions[index]
+	if q then
+		canAnswer = true
+		questionLabel.Text = "Q" .. index .. ": " .. q.prompt
+		for i, button in ipairs(buttons) do
+			button.Text = q.choices[i]
+			button.BackgroundColor3 = Color3.fromRGB(230, 235, 245)
+			button.Visible = true
+		end
+	else
+		-- Show final score, then close after 2.5 seconds
+		questionLabel.Text = "Quiz Complete! Score: " .. score .. " / " .. #questions
+		for _, button in ipairs(buttons) do
+			button.Visible = false
+		end
+		task.wait(2.5)
+		quizGui.Enabled = false
+	end
+end
+
+-- Connect click events for all 4 buttons
+for i, button in ipairs(buttons) do
+	button.MouseButton1Click:Connect(function()
+		if not canAnswer then return end
+		canAnswer = false
+
+		local q = questions[currentIndex]
+		if i == q.correctIndex then
+			score += 1
+			button.BackgroundColor3 = Color3.fromRGB(140, 230, 150) -- Green for right
+		else
+			button.BackgroundColor3 = Color3.fromRGB(240, 140, 140) -- Red for wrong
+			buttons[q.correctIndex].BackgroundColor3 = Color3.fromRGB(140, 230, 150) -- Highlight right answer
+		end
+
+		task.wait(1)
+		currentIndex += 1
+		loadQuestion(currentIndex)
+	end)
+end
+
+-- Reset and start at Question 1 whenever the whiteboard prompt is triggered
+openQuizEvent.OnClientEvent:Connect(function()
+	currentIndex = 1
+	score = 0
+	loadQuestion(currentIndex)
+	quizGui.Enabled = true
+end)
